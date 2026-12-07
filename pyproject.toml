@@ -1,0 +1,26 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jean Max Passos Braga", email = "jean_braga@hotmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "django==5.2.7",
+    "django-cors-headers>=4.9.0",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.1",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.9",
+    "python-dateutil>=4.0.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
