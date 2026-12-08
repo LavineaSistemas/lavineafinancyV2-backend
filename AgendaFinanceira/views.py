@@ -74,19 +74,27 @@ def dashboard_api(request):
     mes = int(request.query_params.get('mes', hoje.month))
     ano = int(request.query_params.get('ano', hoje.year))
 
+    # Mês de referência: alimenta os cards e o gráfico por categoria
     inicio_mes = date(ano, mes, 1)
     _, ultimo_dia = calendar.monthrange(ano, mes)
     fim_mes = date(ano, mes, ultimo_dia)
+
+    # Janela da tabela de lançamentos: mês anterior, mês de referência e os 2 seguintes
+    inicio_janela = inicio_mes - relativedelta(months=1)
+    fim_janela = inicio_mes + relativedelta(months=3, days=-1)
+    meses = [(inicio_mes + relativedelta(months=i)).strftime('%Y-%m') for i in range(-1, 3)]
 
     saldos_agregados = Banco.objects.filter(criado_por=request.user).aggregate(saldo_total=Sum('saldo'))
     saldo_geral = float(saldos_agregados.get('saldo_total') or 0)
 
     transacoes = (
-        Transacao.objects.filter(criado_por=request.user, data__range=(inicio_mes, fim_mes))
+        Transacao.objects.filter(criado_por=request.user, data__range=(inicio_janela, fim_janela))
         .select_related('categoria', 'banco')
         .order_by('data')
     )
 
+    # O saldo projetado acompanha toda a janela: parte do saldo atual dos bancos
+    # e soma apenas o que ainda não foi efetivado
     saldo_auxiliar = saldo_geral
     transacoes_serializadas = []
     for t in transacoes:
@@ -111,6 +119,8 @@ def dashboard_api(request):
 
     return Response({
         'periodo': f"{mes:02d}/{ano}",
+        'mes_referencia': f"{ano}-{mes:02d}",
+        'meses': meses,
         'saldo_geral': saldo_geral,
         'soma_entradas_mes': float(agregado_mes.get('total_entradas') or 0),
         'soma_saidas_mes': float(agregado_mes.get('total_saidas') or 0),
